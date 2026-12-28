@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js");
+  }
+</script>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#facc15">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>WharfClock AKL</title>
+<style>
+  :root {
+    --bg: #12120f;
+    --card: #1c1b16;
+    --card-2: #27251d;
+    --border: #3d3929;
+    --text: #fefce8;
+    --muted: #b5ae93;
+    --accent: #facc15;
+    --accent-dark: #ca8a04;
+    --green: #4ade80;
+    --amber: #fb923c;
+    --danger: #f87171;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 84px;
+    min-height: 100vh;
+  }
+
+  header {
+    background: #0d0d0a;
+    border-bottom: 2px solid var(--accent-dark);
+    padding: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 1.25rem;
+    letter-spacing: 0.3px;
+    color: var(--accent);
+  }
+
+  .brand p {
+    margin: 2px 0 0;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .badge-offline {
+    font-size: 0.7rem;
+    background: rgba(250, 204, 21, 0.15);
+    color: var(--accent);
+    border: 1px solid rgba(250, 204, 21, 0.4);
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-weight: 700;
+  }
+
+  main {
+    padding: 14px;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+
+  .card-title {
+    margin: 0 0 12px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--accent);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  label {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 14px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #12120f;
+    color: var(--text);
+    font-size: 1rem;
+    margin-bottom: 14px;
+    outline: none;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+  }
+
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .allowances-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .toggle-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #12120f;
+    border: 1px solid var(--border);
+    padding: 12px 14px;
+    border-radius: 10px;
+    margin-bottom: 0;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .toggle-box input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+
+  .est-bar {
+    background: rgba(250, 204, 21, 0.12);
+    border: 1px solid rgba(250, 204, 21, 0.4);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .est-bar span {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .est-bar strong {
+    font-size: 1.2rem;
+    color: var(--accent);
+  }
+
+  .btn {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+
+  .btn:active { opacity: 0.85; }
+  .btn-primary { background: var(--accent); color: #12120f; }
+  .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-danger { background: rgba(248, 113, 113, 0.15); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.4); }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .summary-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 0;
+  }
+
+  .stat-box {
+    background: #12120f;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+
+  .stat-box .lbl {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  .stat-box .val {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--text);
+    margin-top: 4px;
+  }
+
+  .stat-box .sub {
+    font-size: 0.72rem;
+    color: var(--accent);
+    margin-top: 2px;
+  }
+
+  .period-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .period-tab {
+    padding: 10px;
+    background: #12120f;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 9px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .period-tab.active {
+    background: var(--accent);
+    color: #12120f;
+    border-color: var(--accent);
+  }
+
+  .period-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #12120f;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 14px;
+  }
+
+  .period-nav button {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .period-nav span {
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+
+  .cat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+  }
+
+  .cat-row:last-child { border-bottom: none; }
+  .cat-name { font-weight: 600; }
+  .cat-meta { font-size: 0.78rem; color: var(--muted); }
+  .cat-val { font-weight: 800; color: var(--accent); text-align: right; }
+
+  .shift-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #12120f;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 8px;
+  }
+
+  .shift-left strong { display: block; font-size: 0.95rem; }
+  .shift-left span { font-size: 0.78rem; color: var(--muted); line-height: 1.35; display: block; }
+  .shift-right { text-align: right; }
+  .shift-right strong { display: block; font-size: 1rem; color: var(--accent); }
+  .shift-right span { font-size: 0.76rem; color: var(--green); }
+
+  .del-btn {
+    margin-left: 10px;
+    background: transparent;
+    border: 1px solid rgba(248,113,113,0.4);
+    color: var(--danger);
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+
+  nav.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #0d0d0a;
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    z-index: 30;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  nav.bottom-nav button {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    padding: 12px 4px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+
+  nav.bottom-nav button .ico { font-size: 1.25rem; }
+  nav.bottom-nav button.active { color: var(--accent); }
+
+  .toast {
+    position: fixed;
+    top: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--accent);
+    color: #12120f;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.88rem;
+    z-index: 50;
+    display: none;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+  }
+
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 24px 8px;
+    font-size: 0.9rem;
+  }
+
+  .note-small {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.4;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>WharfClock AKL</h1>
+    <p>Created by: Cliff K</p>
+  </div>
+  <div class="badge-offline">OFFLINE</div>
+</header>
+
+<div id="toast" class="toast">Saved!</div>
+
+<main>
+  <!-- LOG VIEW -->
+  <section id="view-log" class="view active">
+    <div class="card">
+      <h2 class="card-title">Log Daily Shift</h2>
+
+      <label for="shift-date">Date</label>
+      <input type="date" id="shift-date">
+
+      <label for="shift-category">Work Category</label>
+      <select id="shift-category">
+        <option value="General cargo ship">General cargo ship</option>
+        <option value="RORO ship">RORO ship</option>
+        <option value="Container ship">Container ship</option>
+        <option value="Bulk carrier">Bulk carrier</option>
+        <option value="Cruise ship">Cruise ship</option>
+        <option value="Gearstore">Gearstore</option>
+        <option value="R&D">R&amp;D</option>
+        <option value="Training">Training</option>
+        <option value="Meeting (Paid)">Meeting (Paid)</option>
+        <option value="Sick day">Sick day</option>
+        <option value="Annual leave">Annual leave</option>
+      </select>
+
+      <div class="row-2">
+        <div>
+          <label for="shift-hours">Total Order Hours</label>
+          <input type="number" id="shift-hours" inputmode="decimal" step="0.25" min="0" max="24" placeholder="e.g. 8">
+        </div>
+        <div>
+          <label for="shift-rate">Pay Rate ($/hr)</label>
+          <input type="number" id="shift-rate" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 32.50">
+        </div>
+      </div>
+
+      <label>Allowances</label>
+      <div class="allowances-group">
+        <label class="toggle-box" for="shift-meal">
+          <span>Meal Allowance (<strong id="meal-amt-label">$0.00</strong>)</span>
+          <input type="checkbox" id="shift-meal">
+        </label>
+        <label class="toggle-box" for="shift-night">
+          <span>Graveyard Premium (<strong id="night-amt-label">$0.00</strong>)</span>
+          <input type="checkbox" id="shift-night">
+        </label>
+      </div>
+
+      <div class="est-bar">
+        <span>Estimated Shift Pay</span>
+        <strong id="est-pay">$0.00</strong>
+      </div>
+
+      <button type="button" class="btn btn-primary" onclick="saveShift()">Save Shift</button>
+      <p class="note-small">1 shift per day (saving on a date that already exists updates that day).</p>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Quick Totals</h2>
+      <div class="summary-grid">
+        <div class="stat-box">
+          <div class="lbl">This Week</div>
+          <div class="val" id="q-week-hrs">0h</div>
+          <div class="sub" id="q-week-pay">$0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">This Month</div>
+          <div class="val" id="q-month-hrs">0h</div>
+          <div class="sub" id="q-month-pay">$0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">This Year</div>
+          <div class="val" id="q-year-hrs">0h</div>
+          <div class="sub" id="q-year-pay">$0.00</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOTALS VIEW -->
+  <section id="view-totals" class="view">
+    <div class="card">
+      <h2 class="card-title">Totals &amp; Ship Breakdown</h2>
+      <div class="period-tabs">
+        <div class="period-tab active" data-period="week" onclick="setPeriod('week')">Week</div>
+        <div class="period-tab" data-period="month" onclick="setPeriod('month')">Month</div>
+        <div class="period-tab" data-period="year" onclick="setPeriod('year')">Year</div>
+      </div>
+
+      <div class="period-nav">
+        <button type="button" onclick="shiftPeriod(-1)">&larr;</button>
+        <span id="period-label">This Week</span>
+        <button type="button" onclick="shiftPeriod(1)">&rarr;</button>
+      </div>
+
+      <div class="summary-grid">
+        <div class="stat-box">
+          <div class="lbl">Total Hours</div>
+          <div class="val" id="t-hrs">0h</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">Days Logged</div>
+          <div class="val" id="t-days">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">Gross Pay</div>
+          <div class="val" id="t-pay" style="color: var(--green);">$0.00</div>
+        </div>
+      </div>
+
+      <div id="t-allowances" style="font-size:0.82rem; color:var(--muted); text-align:center; line-height:1.5; margin-top:-4px;"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Leave Totals (This Period)</h2>
+      <div class="summary-grid-2">
+        <div class="stat-box">
+          <div class="lbl">Sick Days</div>
+          <div class="val" id="t-sick-days" style="color: var(--amber);">0</div>
+          <div class="sub" id="t-sick-hrs" style="color: var(--muted);">0h</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">Annual Leave</div>
+          <div class="val" id="t-annual-days" style="color: var(--accent);">0</div>
+          <div class="sub" id="t-annual-hrs" style="color: var(--muted);">0h</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Hours by Work Category</h2>
+      <div id="category-breakdown"></div>
+    </div>
+  </section>
+
+  <!-- HISTORY VIEW -->
+  <section id="view-history" class="view">
+    <div class="card">
+      <h2 class="card-title">
+        <span>Shift History</span>
+        <span id="history-count" style="font-size:0.78rem; color:var(--muted);">0 entries</span>
+      </h2>
+      <div id="history-list"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS VIEW -->
+  <section id="view-settings" class="view">
+    <div class="card">
+      <h2 class="card-title">Default Rates &amp; Allowances</h2>
+      <label for="def-rate">Default Hourly Pay Rate ($)</label>
+      <input type="number" id="def-rate" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 32.50">
+
+      <label for="def-meal">Default Meal Allowance ($)</label>
+      <input type="number" id="def-meal" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 20.00">
+
+      <label for="def-night">Default Graveyard Premium ($)</label>
+      <input type="number" id="def-night" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 25.00">
+
+      <button type="button" class="btn btn-primary" onclick="saveSettings()">Save Defaults</button>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Backup &amp; Share Data</h2>
+      <button type="button" class="btn btn-secondary" style="margin-bottom:10px;" onclick="exportCSV()">Export to Excel / CSV</button>
+      <button type="button" class="btn btn-secondary" style="margin-bottom:10px;" onclick="exportJSON()">Download Backup (.json)</button>
+      <label class="btn btn-secondary" style="display:block; text-align:center; margin-bottom:10px;">
+        Restore Backup (.json)
+        <input type="file" id="import-file" accept=".json" style="display:none;" onchange="importJSON(event)">
+      </label>
+      <button type="button" class="btn btn-danger" onclick="clearAll()">Clear All Shifts</button>
+      <p class="note-small">All shifts stay privately on your phone (offline). Export a backup occasionally or when changing phones.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button type="button" class="active" data-view="log" onclick="switchView('log')">
+    <span class="ico">&#9997;</span>Log
+  </button>
+  <button type="button" data-view="totals" onclick="switchView('totals')">
+    <span class="ico">&#128202;</span>Totals
+  </button>
+  <button type="button" data-view="history" onclick="switchView('history')">
+    <span class="ico">&#128197;</span>History
+  </button>
+  <button type="button" data-view="settings" onclick="switchView('settings')">
+    <span class="ico">&#9881;</span>Setup
+  </button>
+</nav>
+
+<script>
+  const CATEGORIES = [
+    "General cargo ship",
+    "RORO ship",
+    "Container ship",
+    "Bulk carrier",
+    "Cruise ship",
+    "Gearstore",
+    "R&D",
+    "Training",
+    "Meeting (Paid)",
+    "Sick day",
+    "Annual leave"
+  ];
+
+  const STORAGE_KEY = "wharfclock_akl_shifts_v1";
+  const SETTINGS_KEY = "wharfclock_akl_settings_v1";
+
+  function safeRead(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return parsed !== null && parsed !== undefined ? parsed : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  let shifts = safeRead(STORAGE_KEY, []);
+  if (!Array.isArray(shifts)) shifts = [];
+
+  let settings = Object.assign(
+    { rate: 0, meal: 0, night: 0 },
+    safeRead(SETTINGS_KEY, {})
+  );
+  let currentPeriod = "week";
+  let periodOffset = 0;
+
+  function toNum(v) {
+    const n = parseFloat(v);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function todayISO() {
+    const d = new Date();
+    const tzOffset = d.getTimezoneOffset() * 60000;
+    return new Date(d - tzOffset).toISOString().slice(0, 10);
+  }
+
+  function parseISO(str) {
+    if (!str || typeof str !== "string") return new Date(0);
+    const parts = str.split("-").map(Number);
+    if (parts.length !== 3) return new Date(0);
+    return new Date(parts[0], parts[1] - 1, parts[2]);
+  }
+
+  function getMonday(date) {
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const day = d.getDay();
+    const diff = (day === 0 ? -6 : 1 - day);
+    d.setDate(d.getDate() + diff);
+    return d;
+  }
+
+  function fmtMoney(val) {
+    return "$" + toNum(val).toFixed(2);
+  }
+
+  function fmtHrs(val) {
+    const n = toNum(val);
+    return (Number.isInteger(n) ? n : n.toFixed(2).replace(/0$/, "")) + "h";
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.style.display = "none", 2000);
+  }
+
+  function updateAllowanceLabels() {
+    document.getElementById("meal-amt-label").textContent = fmtMoney(settings.meal);
+    document.getElementById("night-amt-label").textContent = fmtMoney(settings.night);
+  }
+
+  function init() {
+    document.getElementById("shift-date").value = todayISO();
+    document.getElementById("shift-rate").value = toNum(settings.rate) || "";
+    document.getElementById("def-rate").value = toNum(settings.rate) || "";
+    document.getElementById("def-meal").value = toNum(settings.meal) || "";
+    document.getElementById("def-night").value = toNum(settings.night) || "";
+    updateAllowanceLabels();
+
+    ["shift-hours", "shift-rate", "shift-meal", "shift-night"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("input", updateEstPay);
+        el.addEventListener("change", updateEstPay);
+      }
+    });
+
+    document.getElementById("shift-date").addEventListener("change", loadDateIfExists);
+    loadDateIfExists();
+    renderAll();
+  }
+
+  function loadDateIfExists() {
+    const d = document.getElementById("shift-date").value;
+    const existing = shifts.find(s => s.date === d);
+    if (existing) {
+      document.getElementById("shift-category").value = existing.category;
+      document.getElementById("shift-hours").value = existing.hours;
+      document.getElementById("shift-rate").value = existing.rate;
+      document.getElementById("shift-meal").checked = !!existing.mealApplied;
+      document.getElementById("shift-night").checked = !!existing.nightApplied;
+    } else {
+      document.getElementById("shift-hours").value = "";
+      document.getElementById("shift-rate").value = toNum(settings.rate) || "";
+      document.getElementById("shift-meal").checked = false;
+      document.getElementById("shift-night").checked = false;
+    }
+    updateEstPay();
+  }
+
+  function shiftTotalAllowances(s) {
+    return (s.mealApplied ? toNum(s.mealAmount) : 0) +
+           (s.nightApplied ? toNum(s.nightAmount) : 0);
+  }
+
+  function updateEstPay() {
+    const h = toNum(document.getElementById("shift-hours").value);
+    const r = toNum(document.getElementById("shift-rate").value);
+    const m = document.getElementById("shift-meal").checked ? toNum(settings.meal) : 0;
+    const n = document.getElementById("shift-night").checked ? toNum(settings.night) : 0;
+    document.getElementById("est-pay").textContent = fmtMoney(h * r + m + n);
+  }
+
+  function saveShift() {
+    const date = document.getElementById("shift-date").value;
+    const category = document.getElementById("shift-category").value;
+    const hours = toNum(document.getElementById("shift-hours").value);
+    const rate = toNum(document.getElementById("shift-rate").value);
+    const isLeave = (category === "Sick day" || category === "Annual leave");
+
+    const mealApplied = document.getElementById("shift-meal").checked;
+    const mealAmount = mealApplied ? toNum(settings.meal) : 0;
+
+    const nightApplied = document.getElementById("shift-night").checked;
+    const nightAmount = nightApplied ? toNum(settings.night) : 0;
+
+    if (!date) return alert("Please select a date.");
+    if (!isLeave && hours <= 0) return alert("Please enter total order hours.");
+    if (hours < 0) return alert("Hours cannot be negative.");
+
+    const idx = shifts.findIndex(s => s.date === date);
+    const entry = {
+      date, category, hours, rate,
+      mealApplied, mealAmount,
+      nightApplied, nightAmount
+    };
+
+    if (idx >= 0) {
+      shifts[idx] = entry;
+      showToast("Shift updated");
+    } else {
+      shifts.push(entry);
+      showToast("Shift saved");
+    }
+
+    shifts.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(shifts)); } catch (e) {}
+    renderAll();
+  }
+
+  function deleteShift(date) {
+    if (!confirm("Delete shift for " + date + "?")) return;
+    shifts = shifts.filter(s => s.date !== date);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(shifts)); } catch (e) {}
+    renderAll();
+    showToast("Deleted");
+  }
+
+  function saveSettings() {
+    settings = {
+      rate: toNum(document.getElementById("def-rate").value),
+      meal: toNum(document.getElementById("def-meal").value),
+      night: toNum(document.getElementById("def-night").value)
+    };
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+    updateAllowanceLabels();
+    if (!document.getElementById("shift-rate").value) {
+      document.getElementById("shift-rate").value = settings.rate || "";
+    }
+    updateEstPay();
+    showToast("Defaults saved");
+  }
+
+  function switchView(view) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById("view-" + view).classList.add("active");
+    document.querySelectorAll("nav.bottom-nav button").forEach(b => {
+      b.classList.toggle("active", b.dataset.view === view);
+    });
+    renderAll();
+  }
+
+  function setPeriod(p) {
+    currentPeriod = p;
+    periodOffset = 0;
+    document.querySelectorAll(".period-tab").forEach(t => {
+      t.classList.toggle("active", t.dataset.period === p);
+    });
+    renderTotals();
+  }
+
+  function shiftPeriod(dir) {
+    periodOffset += dir;
+    renderTotals();
+  }
+
+  function getPeriodRange(period, offset) {
+    const now = new Date();
+    if (period === "week") {
+      const start = getMonday(now);
+      start.setDate(start.getDate() + offset * 7);
+      const end = new Date(start);
+      end.setDate(end.getDate() + 6);
+      const label = start.toLocaleDateString("en-NZ", { day: "numeric", month: "short" }) +
+        " – " + end.toLocaleDateString("en-NZ", { day: "numeric", month: "short", year: "numeric" });
+      return { start, end, label };
+    }
+    if (period === "month") {
+      const start = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+      const end = new Date(start.getFullYear(), start.getMonth() + 1, 0);
+      const label = start.toLocaleDateString("en-NZ", { month: "long", year: "numeric" });
+      return { start, end, label };
+    }
+    const y = now.getFullYear() + offset;
+    return {
+      start: new Date(y, 0, 1),
+      end: new Date(y, 11, 31),
+      label: String(y)
+    };
+  }
+
+  function filterByRange(start, end) {
+    return shifts.filter(s => {
+      const d = parseISO(s.date);
+      return d >= start && d <= end;
+    });
+  }
+
+  function calcStats(list) {
+    let hrs = 0, pay = 0;
+    let mealCnt = 0, mealAmt = 0;
+    let nightCnt = 0, nightAmt = 0;
+    let sickDays = 0, sickHrs = 0;
+    let annualDays = 0, annualHrs = 0;
+
+    list.forEach(s => {
+      const h = toNum(s.hours);
+      const r = toNum(s.rate);
+      const m = s.mealApplied ? toNum(s.mealAmount) : 0;
+      const n = s.nightApplied ? toNum(s.nightAmount) : 0;
+
+      hrs += h;
+      pay += h * r + m + n;
+
+      if (s.mealApplied) { mealCnt++; mealAmt += m; }
+      if (s.nightApplied) { nightCnt++; nightAmt += n; }
+
+      if (s.category === "Sick day") { sickDays++; sickHrs += h; }
+      if (s.category === "Annual leave") { annualDays++; annualHrs += h; }
+    });
+
+    return {
+      hrs, pay, days: list.length,
+      mealCnt, mealAmt,
+      nightCnt, nightAmt,
+      sickDays, sickHrs,
+      annualDays, annualHrs
+    };
+  }
+
+  function renderQuick() {
+    const wr = getPeriodRange("week", 0);
+    const mr = getPeriodRange("month", 0);
+    const yr = getPeriodRange("year", 0);
+
+    const w = calcStats(filterByRange(wr.start, wr.end));
+    const m = calcStats(filterByRange(mr.start, mr.end));
+    const y = calcStats(filterByRange(yr.start, yr.end));
+
+    document.getElementById("q-week-hrs").textContent = fmtHrs(w.hrs);
+    document.getElementById("q-week-pay").textContent = fmtMoney(w.pay);
+    document.getElementById("q-month-hrs").textContent = fmtHrs(m.hrs);
+    document.getElementById("q-month-pay").textContent = fmtMoney(m.pay);
+    document.getElementById("q-year-hrs").textContent = fmtHrs(y.hrs);
+    document.getElementById("q-year-pay").textContent = fmtMoney(y.pay);
+  }
+
+  function renderTotals() {
+    const { start, end, label } = getPeriodRange(currentPeriod, periodOffset);
+    document.getElementById("period-label").textContent = label;
+    const list = filterByRange(start, end);
+    const stats = calcStats(list);
+
+    document.getElementById("t-hrs").textContent = fmtHrs(stats.hrs);
+    document.getElementById("t-days").textContent = stats.days;
+    document.getElementById("t-pay").textContent = fmtMoney(stats.pay);
+
+    document.getElementById("t-sick-days").textContent = stats.sickDays;
+    document.getElementById("t-sick-hrs").textContent = fmtHrs(stats.sickHrs);
+    document.getElementById("t-annual-days").textContent = stats.annualDays;
+    document.getElementById("t-annual-hrs").textContent = fmtHrs(stats.annualHrs);
+
+    const parts = [];
+    if (stats.mealCnt) parts.push(`Meal: ${stats.mealCnt} (${fmtMoney(stats.mealAmt)})`);
+    if (stats.nightCnt) parts.push(`Graveyard Premium: ${stats.nightCnt} (${fmtMoney(stats.nightAmt)})`);
+
+    document.getElementById("t-allowances").innerHTML = parts.length
+      ? "Allowances included:<br>" + parts.join(" &middot; ")
+      : "No allowances logged in this period";
+
+    const byCat = {};
+    CATEGORIES.forEach(c => byCat[c] = { hrs: 0, days: 0, pay: 0 });
+    list.forEach(s => {
+      if (!byCat[s.category]) byCat[s.category] = { hrs: 0, days: 0, pay: 0 };
+      const h = toNum(s.hours);
+      const r = toNum(s.rate);
+      byCat[s.category].hrs += h;
+      byCat[s.category].days += 1;
+      byCat[s.category].pay += h * r + shiftTotalAllowances(s);
+    });
+
+    const container = document.getElementById("category-breakdown");
+    container.innerHTML = CATEGORIES.map(c => {
+      const data = byCat[c];
+      return `
+        <div class="cat-row">
+          <div>
+            <div class="cat-name">${c}</div>
+            <div class="cat-meta">${data.days} day${data.days === 1 ? "" : "s"}</div>
+          </div>
+          <div class="cat-val">
+            ${fmtHrs(data.hrs)}
+            <div class="cat-meta" style="color:var(--green);">${fmtMoney(data.pay)}</div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderHistory() {
+    document.getElementById("history-count").textContent = `${shifts.length} entr${shifts.length === 1 ? "y" : "ies"}`;
+    const list = document.getElementById("history-list");
+    if (!shifts.length) {
+      list.innerHTML = `<div class="empty">No shifts logged yet. Tap <strong>Log</strong> below to add your first shift.</div>`;
+      return;
+    }
+    list.innerHTML = shifts.map(s => {
+      const d = parseISO(s.date).toLocaleDateString("en-NZ", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+      const total = toNum(s.hours) * toNum(s.rate) + shiftTotalAllowances(s);
+      const tags = [];
+      if (s.mealApplied) tags.push("+Meal");
+      if (s.nightApplied) tags.push("+Graveyard Premium");
+
+      return `
+        <div class="shift-item">
+          <div class="shift-left">
+            <strong>${s.category}</strong>
+            <span>${d}${tags.length ? " · " + tags.join(" · ") : ""}</span>
+          </div>
+          <div style="display:flex; align-items:center;">
+            <div class="shift-right">
+              <strong>${fmtHrs(s.hours)}</strong>
+              <span>${fmtMoney(total)}</span>
+            </div>
+            <button type="button" class="del-btn" onclick="deleteShift('${s.date}')">&times;</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderAll() {
+    renderQuick();
+    renderTotals();
+    renderHistory();
+  }
+
+  function exportCSV() {
+    if (!shifts.length) return alert("No shifts to export.");
+    const header = "Date,Category,Hours,Rate,MealAllowance,GraveyardPremium,TotalPay\n";
+    const rows = shifts.map(s => {
+      const m = s.mealApplied ? toNum(s.mealAmount) : 0;
+      const n = s.nightApplied ? toNum(s.nightAmount) : 0;
+      const total = (toNum(s.hours) * toNum(s.rate) + m + n).toFixed(2);
+      return `${s.date},"${s.category}",${s.hours},${s.rate},${m.toFixed(2)},${n.toFixed(2)},${total}`;
+    }).join("\n");
+    downloadFile(header + rows, "WharfClock_AKL_Shifts.csv", "text/csv");
+  }
+
+  function exportJSON() {
+    const data = JSON.stringify({ settings, shifts }, null, 2);
+    downloadFile(data, "WharfClock_AKL_Backup.json", "application/json");
+  }
+
+  function importJSON(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        if (Array.isArray(parsed.shifts)) {
+          shifts = parsed.shifts;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(shifts));
+        }
+        if (parsed.settings) {
+          settings = Object.assign(
+            { rate: 0, meal: 0, night: 0 },
+            parsed.settings
+          );
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+          document.getElementById("def-rate").value = toNum(settings.rate) || "";
+          document.getElementById("def-meal").value = toNum(settings.meal) || "";
+          document.getElementById("def-night").value = toNum(settings.night) || "";
+          updateAllowanceLabels();
+        }
+        renderAll();
+        showToast("Backup restored");
+      } catch {
+        alert("Invalid backup file.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function clearAll() {
+    if (!confirm("Delete ALL saved shifts? This cannot be undone.")) return;
+    shifts = [];
+    localStorage.removeItem(STORAGE_KEY);
+    renderAll();
+    showToast("All shifts cleared");
+  }
+
+  function downloadFile(content, filename, type) {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  init();
+</script>
+</body>
+</html>
