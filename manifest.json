@@ -4,7 +4,7 @@
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#12120f",
-  "theme_color": "#facc15",
+  "theme_color": "#0284c7",
   "icons": [
     {
       "src": "icon.png",
