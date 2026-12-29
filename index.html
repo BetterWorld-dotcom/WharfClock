@@ -448,7 +448,7 @@
       <label>Allowances</label>
       <div class="allowances-group">
         <label class="toggle-box" for="shift-meal">
-          <span>Meal Allowance (<strong id="meal-amt-label">$0.00</strong>)</span>
+          <span>Meal Allowance (<strong id="meal-amt-label">$0.00</strong>) — Year-end bonus</span>
           <input type="checkbox" id="shift-meal">
         </label>
         <label class="toggle-box" for="shift-night">
@@ -458,7 +458,7 @@
       </div>
 
       <div class="est-bar">
-        <span>Estimated Shift Pay</span>
+        <span>Estimated Shift Pay (excl. meal)</span>
         <strong id="est-pay">$0.00</strong>
       </div>
 
@@ -726,17 +726,16 @@
     updateEstPay();
   }
 
-  function shiftTotalAllowances(s) {
-    return (s.mealApplied ? toNum(s.mealAmount) : 0) +
-           (s.nightApplied ? toNum(s.nightAmount) : 0);
+  // Only Graveyard Premium is included in Gross Pay; Meal Allowance is tracked separately as a year-end bonus
+  function shiftGrossAllowances(s) {
+    return (s.nightApplied ? toNum(s.nightAmount) : 0);
   }
 
   function updateEstPay() {
     const h = toNum(document.getElementById("shift-hours").value);
     const r = toNum(document.getElementById("shift-rate").value);
-    const m = document.getElementById("shift-meal").checked ? toNum(settings.meal) : 0;
     const n = document.getElementById("shift-night").checked ? toNum(settings.night) : 0;
-    document.getElementById("est-pay").textContent = fmtMoney(h * r + m + n);
+    document.getElementById("est-pay").textContent = fmtMoney(h * r + n);
   }
 
   function saveShift() {
@@ -868,7 +867,7 @@
       const n = s.nightApplied ? toNum(s.nightAmount) : 0;
 
       hrs += h;
-      pay += h * r + m + n;
+      pay += h * r + n;
 
       if (s.mealApplied) { mealCnt++; mealAmt += m; }
       if (s.nightApplied) { nightCnt++; nightAmt += n; }
@@ -918,12 +917,12 @@
     document.getElementById("t-annual-days").textContent = stats.annualDays;
     document.getElementById("t-annual-hrs").textContent = fmtHrs(stats.annualHrs);
 
-    const parts = [];
-    if (stats.mealCnt) parts.push(`Meal: ${stats.mealCnt} (${fmtMoney(stats.mealAmt)})`);
-    if (stats.nightCnt) parts.push(`Graveyard Premium: ${stats.nightCnt} (${fmtMoney(stats.nightAmt)})`);
+    const lines = [];
+    if (stats.nightCnt) lines.push(`Graveyard Premium (in gross pay): ${stats.nightCnt} (${fmtMoney(stats.nightAmt)})`);
+    if (stats.mealCnt) lines.push(`Meal Allowance (year-end bonus): ${stats.mealCnt} (${fmtMoney(stats.mealAmt)})`);
 
-    document.getElementById("t-allowances").innerHTML = parts.length
-      ? "Allowances included:<br>" + parts.join(" &middot; ")
+    document.getElementById("t-allowances").innerHTML = lines.length
+      ? lines.join("<br>")
       : "No allowances logged in this period";
 
     const byCat = {};
@@ -934,7 +933,7 @@
       const r = toNum(s.rate);
       byCat[s.category].hrs += h;
       byCat[s.category].days += 1;
-      byCat[s.category].pay += h * r + shiftTotalAllowances(s);
+      byCat[s.category].pay += h * r + shiftGrossAllowances(s);
     });
 
     const container = document.getElementById("category-breakdown");
@@ -964,7 +963,7 @@
     }
     list.innerHTML = shifts.map(s => {
       const d = parseISO(s.date).toLocaleDateString("en-NZ", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
-      const total = toNum(s.hours) * toNum(s.rate) + shiftTotalAllowances(s);
+      const total = toNum(s.hours) * toNum(s.rate) + shiftGrossAllowances(s);
       const tags = [];
       if (s.mealApplied) tags.push("+Meal");
       if (s.nightApplied) tags.push("+Graveyard Premium");
@@ -995,12 +994,12 @@
 
   function exportCSV() {
     if (!shifts.length) return alert("No shifts to export.");
-    const header = "Date,Category,Hours,Rate,MealAllowance,GraveyardPremium,TotalPay\n";
+    const header = "Date,Category,Hours,Rate,MealAllowanceBonus,GraveyardPremium,GrossPay\n";
     const rows = shifts.map(s => {
       const m = s.mealApplied ? toNum(s.mealAmount) : 0;
       const n = s.nightApplied ? toNum(s.nightAmount) : 0;
-      const total = (toNum(s.hours) * toNum(s.rate) + m + n).toFixed(2);
-      return `${s.date},"${s.category}",${s.hours},${s.rate},${m.toFixed(2)},${n.toFixed(2)},${total}`;
+      const gross = (toNum(s.hours) * toNum(s.rate) + n).toFixed(2);
+      return `${s.date},"${s.category}",${s.hours},${s.rate},${m.toFixed(2)},${n.toFixed(2)},${gross}`;
     }).join("\n");
     downloadFile(header + rows, "WharfClock_AKL_Shifts.csv", "text/csv");
   }
