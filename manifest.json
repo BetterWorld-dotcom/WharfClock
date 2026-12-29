@@ -3,8 +3,8 @@
   "short_name": "WharfClock",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#12120f",
-  "theme_color": "#0284c7",
+  "background_color": "#0a0a0c",
+  "theme_color": "#1e3a8a",
   "icons": [
     {
       "src": "icon.png",

@@ -10,22 +10,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#0284c7">
+<meta name="theme-color" content="#1e3a8a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>WharfClock AKL</title>
 <style>
   :root {
-    --bg: #12120f;
-    --card: #1c1b16;
-    --card-2: #27251d;
-    --border: #3d3929;
-    --text: #fefce8;
-    --muted: #b5ae93;
-    --accent: #0284c7;
-    --accent-dark: #0369a1;
-    --green: #4ade80;
-    --amber: #fb923c;
+    --bg: #0a0a0c;
+    --card: #141418;
+    --card-2: #1c1c22;
+    --border: #27272a;
+    --text: #ffffff;
+    --muted: #a1a1aa;
+    --accent: #1e3a8a;
+    --accent-dark: #172554;
     --danger: #f87171;
   }
 
@@ -45,7 +43,7 @@
   }
 
   header {
-    background: #0d0d0a;
+    background: #0a0a0c;
     border-bottom: 2px solid var(--accent-dark);
     padding: 16px;
     position: sticky;
@@ -60,7 +58,7 @@
     margin: 0;
     font-size: 1.25rem;
     letter-spacing: 0.3px;
-    color: var(--accent);
+    color: var(--text);
   }
 
   .brand p {
@@ -71,9 +69,9 @@
 
   .badge-offline {
     font-size: 0.7rem;
-    background: rgba(2, 132, 199, 0.15);
-    color: var(--accent);
-    border: 1px solid rgba(2, 132, 199, 0.4);
+    background: rgba(30, 58, 138, 0.25);
+    color: var(--text);
+    border: 1px solid rgba(30, 58, 138, 0.6);
     padding: 4px 8px;
     border-radius: 999px;
     font-weight: 700;
@@ -100,7 +98,7 @@
     margin: 0 0 12px;
     font-size: 0.95rem;
     font-weight: 700;
-    color: var(--accent);
+    color: var(--text);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -119,7 +117,7 @@
     padding: 14px 12px;
     border-radius: 10px;
     border: 1px solid var(--border);
-    background: #12120f;
+    background: #0a0a0c;
     color: var(--text);
     font-size: 1rem;
     margin-bottom: 14px;
@@ -147,7 +145,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #12120f;
+    background: #0a0a0c;
     border: 1px solid var(--border);
     padding: 12px 14px;
     border-radius: 10px;
@@ -166,8 +164,8 @@
   }
 
   .est-bar {
-    background: rgba(2, 132, 199, 0.12);
-    border: 1px solid rgba(2, 132, 199, 0.4);
+    background: rgba(30, 58, 138, 0.2);
+    border: 1px solid rgba(30, 58, 138, 0.6);
     border-radius: 10px;
     padding: 12px;
     display: flex;
@@ -183,7 +181,7 @@
 
   .est-bar strong {
     font-size: 1.2rem;
-    color: var(--accent);
+    color: var(--text);
   }
 
   .btn {
@@ -198,7 +196,7 @@
   }
 
   .btn:active { opacity: 0.85; }
-  .btn-primary { background: var(--accent); color: #12120f; }
+  .btn-primary { background: var(--accent); color: var(--text); }
   .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
   .btn-danger { background: rgba(248, 113, 113, 0.15); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.4); }
 
@@ -217,7 +215,7 @@
   }
 
   .stat-box {
-    background: #12120f;
+    background: #0a0a0c;
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 10px 8px;
@@ -240,7 +238,7 @@
 
   .stat-box .sub {
     font-size: 0.72rem;
-    color: var(--accent);
+    color: var(--muted);
     margin-top: 2px;
   }
 
@@ -253,7 +251,7 @@
 
   .period-tab {
     padding: 10px;
-    background: #12120f;
+    background: #0a0a0c;
     border: 1px solid var(--border);
     color: var(--muted);
     border-radius: 9px;
@@ -265,7 +263,7 @@
 
   .period-tab.active {
     background: var(--accent);
-    color: #12120f;
+    color: var(--text);
     border-color: var(--accent);
   }
 
@@ -273,7 +271,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: #12120f;
+    background: #0a0a0c;
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 8px 10px;
@@ -283,7 +281,7 @@
   .period-nav button {
     background: var(--card-2);
     border: 1px solid var(--border);
-    color: var(--accent);
+    color: var(--text);
     border-radius: 8px;
     padding: 6px 12px;
     font-weight: 700;
@@ -307,13 +305,13 @@
   .cat-row:last-child { border-bottom: none; }
   .cat-name { font-weight: 600; }
   .cat-meta { font-size: 0.78rem; color: var(--muted); }
-  .cat-val { font-weight: 800; color: var(--accent); text-align: right; }
+  .cat-val { font-weight: 800; color: var(--text); text-align: right; }
 
   .shift-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: #12120f;
+    background: #0a0a0c;
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 12px;
@@ -323,8 +321,8 @@
   .shift-left strong { display: block; font-size: 0.95rem; }
   .shift-left span { font-size: 0.78rem; color: var(--muted); line-height: 1.35; display: block; }
   .shift-right { text-align: right; }
-  .shift-right strong { display: block; font-size: 1rem; color: var(--accent); }
-  .shift-right span { font-size: 0.76rem; color: var(--green); }
+  .shift-right strong { display: block; font-size: 1rem; color: var(--text); }
+  .shift-right span { font-size: 0.76rem; color: var(--muted); }
 
   .del-btn {
     margin-left: 10px;
@@ -342,7 +340,7 @@
     bottom: 0;
     left: 0;
     right: 0;
-    background: #0d0d0a;
+    background: #0a0a0c;
     border-top: 1px solid var(--border);
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -365,7 +363,7 @@
   }
 
   nav.bottom-nav button .ico { font-size: 1.25rem; }
-  nav.bottom-nav button.active { color: var(--accent); }
+  nav.bottom-nav button.active { color: var(--text); }
 
   .toast {
     position: fixed;
@@ -373,7 +371,7 @@
     left: 50%;
     transform: translateX(-50%);
     background: var(--accent);
-    color: #12120f;
+    color: var(--text);
     padding: 10px 18px;
     border-radius: 999px;
     font-weight: 800;
@@ -515,7 +513,7 @@
         </div>
         <div class="stat-box">
           <div class="lbl">Gross Pay</div>
-          <div class="val" id="t-pay" style="color: var(--green);">$0.00</div>
+          <div class="val" id="t-pay">$0.00</div>
         </div>
       </div>
 
@@ -527,13 +525,13 @@
       <div class="summary-grid-2">
         <div class="stat-box">
           <div class="lbl">Sick Days</div>
-          <div class="val" id="t-sick-days" style="color: var(--amber);">0</div>
-          <div class="sub" id="t-sick-hrs" style="color: var(--muted);">0h</div>
+          <div class="val" id="t-sick-days">0</div>
+          <div class="sub" id="t-sick-hrs">0h</div>
         </div>
         <div class="stat-box">
           <div class="lbl">Annual Leave</div>
-          <div class="val" id="t-annual-days" style="color: var(--accent);">0</div>
-          <div class="sub" id="t-annual-hrs" style="color: var(--muted);">0h</div>
+          <div class="val" id="t-annual-days">0</div>
+          <div class="sub" id="t-annual-hrs">0h</div>
         </div>
       </div>
     </div>
@@ -947,7 +945,7 @@
           </div>
           <div class="cat-val">
             ${fmtHrs(data.hrs)}
-            <div class="cat-meta" style="color:var(--green);">${fmtMoney(data.pay)}</div>
+            <div class="cat-meta">${fmtMoney(data.pay)}</div>
           </div>
         </div>
       `;
