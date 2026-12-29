@@ -1,4 +1,4 @@
-const CACHE = "wharfclock-v1";
+const CACHE = "wharfclock-v2";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon.png"];
 
 self.addEventListener("install", e => {
