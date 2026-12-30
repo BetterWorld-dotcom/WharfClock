@@ -282,6 +282,7 @@
     color: var(--text);
     font-size: 0.9rem;
     font-weight: 600;
+    gap: 10px;
   }
 
   .toggle-box input[type="checkbox"] {
@@ -289,6 +290,20 @@
     height: 22px;
     margin: 0;
     accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .meal-select {
+    width: auto;
+    min-width: 105px;
+    padding: 8px 10px;
+    margin-bottom: 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+    border-radius: 8px;
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    color: var(--text);
   }
 
   .est-bar {
@@ -529,7 +544,7 @@
 <header>
   <div class="brand">
     <h1>WharfClock AKL</h1>
-    <p>Created by: Cliff.BetterWorld</p>
+    <p>Created by: Cliff K</p>
   </div>
   <div class="badge-offline">OFFLINE</div>
 </header>
@@ -572,6 +587,7 @@
         <option value="R&D">R&amp;D</option>
         <option value="Training">Training</option>
         <option value="Meeting (Paid)">Meeting (Paid)</option>
+        <option value="Public Holiday">Public Holiday</option>
         <option value="Sick day">Sick day</option>
         <option value="Annual leave">Annual leave</option>
       </select>
@@ -589,10 +605,14 @@
 
       <label>Allowances</label>
       <div class="allowances-group">
-        <label class="toggle-box" for="shift-meal">
-          <span>Meal Allowance (<strong id="meal-amt-label">$0.00</strong>) — Year-end bonus</span>
-          <input type="checkbox" id="shift-meal">
-        </label>
+        <div class="toggle-box">
+          <span>Meal Allowance (<strong id="meal-amt-label">$0.00</strong> each) — Year-end bonus</span>
+          <select id="shift-meal-count" class="meal-select">
+            <option value="0">0</option>
+            <option value="1">1 Meal</option>
+            <option value="2">2 Meals</option>
+          </select>
+        </div>
         <label class="toggle-box" for="shift-night">
           <span>Graveyard Premium (<strong id="night-amt-label">$0.00</strong>)</span>
           <input type="checkbox" id="shift-night">
@@ -704,7 +724,7 @@
       <label for="def-rate">Default Hourly Pay Rate ($)</label>
       <input type="number" id="def-rate" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 32.50">
 
-      <label for="def-meal">Default Meal Allowance ($)</label>
+      <label for="def-meal">Default Meal Allowance ($ per meal)</label>
       <input type="number" id="def-meal" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 20.00">
 
       <label for="def-night">Default Graveyard Premium ($)</label>
@@ -753,6 +773,7 @@
     "R&D",
     "Training",
     "Meeting (Paid)",
+    "Public Holiday",
     "Sick day",
     "Annual leave"
   ];
@@ -787,6 +808,14 @@
   function toNum(v) {
     const n = parseFloat(v);
     return isNaN(n) ? 0 : n;
+  }
+
+  // Backwards-compatible helper: reads mealCount (0, 1, 2) or falls back to older mealApplied boolean
+  function getMealCount(s) {
+    if (s.mealCount !== undefined && s.mealCount !== null) {
+      return Math.max(0, Math.floor(toNum(s.mealCount)));
+    }
+    return s.mealApplied ? 1 : 0;
   }
 
   function todayISO() {
@@ -891,7 +920,7 @@
     document.getElementById("def-night").value = toNum(settings.night) || "";
     updateAllowanceLabels();
 
-    ["shift-hours", "shift-rate", "shift-meal", "shift-night"].forEach(id => {
+    ["shift-hours", "shift-rate", "shift-meal-count", "shift-night"].forEach(id => {
       const el = document.getElementById(id);
       if (el) {
         el.addEventListener("input", updateEstPay);
@@ -918,12 +947,12 @@
       document.getElementById("shift-category").value = existing.category;
       document.getElementById("shift-hours").value = existing.hours;
       document.getElementById("shift-rate").value = existing.rate;
-      document.getElementById("shift-meal").checked = !!existing.mealApplied;
+      document.getElementById("shift-meal-count").value = String(getMealCount(existing));
       document.getElementById("shift-night").checked = !!existing.nightApplied;
     } else {
       document.getElementById("shift-hours").value = "";
       document.getElementById("shift-rate").value = toNum(settings.rate) || "";
-      document.getElementById("shift-meal").checked = false;
+      document.getElementById("shift-meal-count").value = "0";
       document.getElementById("shift-night").checked = false;
     }
     updateEstPay();
@@ -947,22 +976,27 @@
     const category = document.getElementById("shift-category").value;
     const hours = toNum(document.getElementById("shift-hours").value);
     const rate = toNum(document.getElementById("shift-rate").value);
-    const isLeave = (category === "Sick day" || category === "Annual leave");
+    const isLeaveOrHoliday = (
+      category === "Sick day" ||
+      category === "Annual leave" ||
+      category === "Public Holiday"
+    );
 
-    const mealApplied = document.getElementById("shift-meal").checked;
-    const mealAmount = mealApplied ? toNum(settings.meal) : 0;
+    const mealCount = Math.max(0, Math.floor(toNum(document.getElementById("shift-meal-count").value)));
+    const mealApplied = mealCount > 0;
+    const mealAmount = mealCount * toNum(settings.meal);
 
     const nightApplied = document.getElementById("shift-night").checked;
     const nightAmount = nightApplied ? toNum(settings.night) : 0;
 
     if (!date) return alert("Please select a date.");
-    if (!isLeave && hours <= 0) return alert("Please enter total order hours.");
+    if (!isLeaveOrHoliday && hours <= 0) return alert("Please enter total order hours.");
     if (hours < 0) return alert("Hours cannot be negative.");
 
     const idx = shifts.findIndex(s => s.date === date);
     const entry = {
       date, category, hours, rate,
-      mealApplied, mealAmount,
+      mealCount, mealApplied, mealAmount,
       nightApplied, nightAmount
     };
 
@@ -1067,13 +1101,14 @@
     list.forEach(s => {
       const h = toNum(s.hours);
       const r = toNum(s.rate);
-      const m = s.mealApplied ? toNum(s.mealAmount) : 0;
+      const mc = getMealCount(s);
+      const m = mc > 0 ? toNum(s.mealAmount) : 0;
       const n = s.nightApplied ? toNum(s.nightAmount) : 0;
 
       hrs += h;
       pay += h * r + n;
 
-      if (s.mealApplied) { mealCnt++; mealAmt += m; }
+      if (mc > 0) { mealCnt += mc; mealAmt += m; }
       if (s.nightApplied) { nightCnt++; nightAmt += n; }
 
       if (s.category === "Sick day") { sickDays++; sickHrs += h; }
@@ -1168,8 +1203,10 @@
     list.innerHTML = shifts.map(s => {
       const d = parseISO(s.date).toLocaleDateString("en-NZ", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
       const total = toNum(s.hours) * toNum(s.rate) + shiftGrossAllowances(s);
+      const mc = getMealCount(s);
       const tags = [];
-      if (s.mealApplied) tags.push("+Meal");
+      if (mc === 1) tags.push("+Meal");
+      if (mc > 1) tags.push(`+${mc}x Meal`);
       if (s.nightApplied) tags.push("+Graveyard Premium");
 
       return `
@@ -1199,12 +1236,13 @@
 
   function exportCSV() {
     if (!shifts.length) return alert("No shifts to export.");
-    const header = "Date,Category,Hours,Rate,MealAllowanceBonus,GraveyardPremium,GrossPay\n";
+    const header = "Date,Category,Hours,Rate,MealCount,MealAllowanceBonus,GraveyardPremium,GrossPay\n";
     const rows = shifts.map(s => {
-      const m = s.mealApplied ? toNum(s.mealAmount) : 0;
+      const mc = getMealCount(s);
+      const m = mc > 0 ? toNum(s.mealAmount) : 0;
       const n = s.nightApplied ? toNum(s.nightAmount) : 0;
       const gross = (toNum(s.hours) * toNum(s.rate) + n).toFixed(2);
-      return `${s.date},"${s.category}",${s.hours},${s.rate},${m.toFixed(2)},${n.toFixed(2)},${gross}`;
+      return `${s.date},"${s.category}",${s.hours},${s.rate},${mc},${m.toFixed(2)},${n.toFixed(2)},${gross}`;
     }).join("\n");
     downloadFile(header + rows, "WharfClock_AKL_Shifts.csv", "text/csv");
   }
